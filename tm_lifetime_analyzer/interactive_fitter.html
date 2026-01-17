@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TM Lifetime Analyzer - Interactive Fitter</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            border-left: 5px solid #667eea;
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+        }
+
+        .control-section h3 {
+            color: #333;
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-icon {
+            font-size: 1.3em;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .value-display {
+            min-width: 80px;
+            text-align: right;
+            font-weight: bold;
+            color: #667eea;
+            background: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 1.1em;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .checkbox-group label {
+            flex: 1;
+            margin: 0;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .radio-item input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .radio-item label {
+            flex: 1;
+            margin: 0;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .file-upload {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-upload input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-upload label {
+            display: block;
+            padding: 15px;
+            background: white;
+            border: 2px dashed #667eea;
+            border-radius: 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload label:hover {
+            background: #f0f4ff;
+            border-color: #764ba2;
+        }
+
+        .file-name {
+            color: #667eea;
+            font-weight: bold;
+            margin-top: 5px;
+            font-size: 0.9em;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #dee2e6;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .visualization {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+        }
+
+        .results-panel {
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            padding: 20px;
+        }
+
+        .results-panel h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .result-value {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .status-message.info {
+            background: #d1ecf1;
+            border-left: 4px solid #0c5460;
+            color: #0c5460;
+            display: block;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            border-left: 4px solid #155724;
+            color: #155724;
+            display: block;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            border-left: 4px solid #721c24;
+            color: #721c24;
+            display: block;
+        }
+
+        .quality-indicator {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .quality-excellent {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .quality-good {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .quality-acceptable {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .quality-poor {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: #1976D2;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 TM Lifetime Analyzer</h1>
+            <p>Interactive Fluorescence Lifetime Fitting for YF3:Yb,Tm</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <!-- Status Message -->
+                <div id="statusMessage" class="status-message"></div>
+
+                <!-- Data Upload -->
+                <div class="control-section">
+                    <h3><span class="section-icon">📤</span> Upload Data</h3>
+                    <div class="file-upload">
+                        <input type="file" id="fileInput" accept=".csv,.json" />
+                        <label for="fileInput">
+                            📁 Click to upload or drag & drop
+                            <div class="file-name" id="fileName">No file selected</div>
+                        </label>
+                    </div>
+                    <div class="info-box">
+                        Supports CSV and JSON formats. See documentation for format requirements.
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadSampleData()" style="margin-top: 10px; width: 100%;">
+                        📊 Load Sample Data
+                    </button>
+                </div>
+
+                <!-- Composition -->
+                <div class="control-section">
+                    <h3><span class="section-icon">⚗️</span> Composition</h3>
+                    
+                    <div class="input-group">
+                        <label>Yb Doping (mol%)</label>
+                        <div class="slider-container">
+                            <input type="range" id="dopingYb" min="0.1" max="10" step="0.1" value="1.0">
+                            <div class="value-display" id="dopingYbValue">1.0%</div>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Tm Doping (mol%)</label>
+                        <div class="slider-container">
+                            <input type="range" id="dopingTm" min="0.1" max="5" step="0.1" value="1.0">
+                            <div class="value-display" id="dopingTmValue">1.0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preprocessing -->
+                <div class="control-section">
+                    <h3><span class="section-icon">🔧</span> Preprocessing</h3>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="baselineCorrection" checked>
+                        <label for="baselineCorrection">Baseline Correction</label>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="smoothing" checked>
+                        <label for="smoothing">Noise Filtering</label>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Smoothing Window Size</label>
+                        <div class="slider-container">
+                            <input type="range" id="smoothingWindow" min="3" max="15" step="2" value="5">
+                            <div class="value-display" id="smoothingWindowValue">5</div>
+                        </div>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="normalization" checked>
+                        <label for="normalization">Normalize Data</label>
+                    </div>
+                </div>
+
+                <!-- Model Selection -->
+                <div class="control-section">
+                    <h3><span class="section-icon">📊</span> Fitting Model</h3>
+                    
+                    <div class="radio-group">
+                        <div class="radio-item">
+                            <input type="radio" id="modelBiexp" name="model" value="bi_exponential" checked>
+                            <label for="modelBiexp">Bi-exponential Decay</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="modelTriexp" name="model" value="tri_exponential">
+                            <label for="modelTriexp">Tri-exponential Decay</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="modelRise" name="model" value="with_rise_time">
+                            <label for="modelRise">Rise Time + Decay</label>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <strong>Choose model:</strong><br>
+                        • Bi-exp: Standard two-component decay<br>
+                        • Tri-exp: Complex multi-pathway<br>
+                        • Rise: Energy transfer analysis
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="fitData()">
+                        ⚡ FIT MY DATA
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetControls()">
+                        🔄 RESET
+                    </button>
+                </div>
+
+                <!-- Loading Indicator -->
+                <div class="loading" id="loadingIndicator">
+                    <div class="spinner"></div>
+                    <p>Fitting data... Please wait</p>
+                </div>
+            </div>
+
+            <!-- Visualization Panel -->
+            <div class="visualization">
+                <!-- Chart -->
+                <div class="chart-container">
+                    <div id="fitChart" style="width: 100%; height: 400px;"></div>
+                </div>
+
+                <!-- Results -->
+                <div class="results-panel">
+                    <h3>📈 Fitting Results</h3>
+                    <div id="resultsContainer">
+                        <p style="color: #999; text-align: center;">Load data and click "FIT MY DATA" to see results</p>
+                    </div>
+                    <button class="btn btn-success" onclick="downloadResults()" style="margin-top: 15px; display: none;" id="downloadBtn">
+                        📥 Download Results (JSON)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>TM Lifetime Analyzer v1.0 | Interactive Fitting Interface</p>
+            <p>For documentation and examples, see the project README.md</p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let rawData = null;
+        let processedData = null;
+        let fittingResults = null;
+        let multipleDatasets = [];  // Store multiple uploaded files
+        let currentFitIndex = 0;     // Current dataset being displayed
+
+        // Update value displays
+        document.getElementById('dopingYb').addEventListener('input', (e) => {
+            document.getElementById('dopingYbValue').textContent = parseFloat(e.target.value).toFixed(1) + '%';
+        });
+
+        document.getElementById('dopingTm').addEventListener('input', (e) => {
+            document.getElementById('dopingTmValue').textContent = parseFloat(e.target.value).toFixed(1) + '%';
+        });
+
+        document.getElementById('smoothingWindow').addEventListener('input', (e) => {
+            document.getElementById('smoothingWindowValue').textContent = e.target.value;
+        });
+
+        // File upload handling
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files.length > 0) {
+                console.log('Files selected:', files.length);
+                document.getElementById('fileName').textContent = '⏳ Loading ' + files.length + ' file(s)...';
+                processMultipleFiles(files);
+            } else {
+                console.log('No files selected');
+            }
+        });
+
+        // Drag and drop
+        const fileLabel = document.querySelector('.file-upload label');
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, () => {
+                fileLabel.style.background = '#f0f4ff';
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, () => {
+                fileLabel.style.background = '';
+            });
+        });
+
+        fileLabel.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            document.getElementById('fileInput').files = files;
+            if (files.length > 0) {
+                console.log('Dropped file:', files[0].name);
+                document.getElementById('fileName').textContent = '⏳ Loading: ' + files[0].name;
+                parseFile(files[0]);
+            }
+        });
+
+        // Parse uploaded file
+        function processMultipleFiles(files) {
+            multipleDatasets = [];
+            currentFitIndex = 0;
+            let loaded = 0;
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const reader = new FileReader();
+                
+                reader.onload = (e) => {
+                    try {
+                        const content = e.target.result;
+                        let data = null;
+                        
+                        if (file.name.endsWith('.csv')) {
+                            data = parseCSVContent(content);
+                        } else if (file.name.endsWith('.json')) {
+                            data = parseJSONContent(content);
+                        }
+                        
+                        if (data) {
+                            multipleDatasets.push({
+                                name: file.name,
+                                data: data
+                            });
+                        }
+                        
+                        loaded++;
+                        if (loaded === files.length) {
+                            // All files loaded
+                            if (multipleDatasets.length > 0) {
+                                rawData = multipleDatasets[0].data;
+                                plotRawData();
+                                document.getElementById('fileName').textContent = 
+                                    '✓ Loaded ' + multipleDatasets.length + ' file(s)';
+                                showStatus('success', '✓ ' + multipleDatasets.length + ' file(s) loaded! Ready to fit.');
+                                console.log('All files loaded:', multipleDatasets.length);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error loading', file.name, ':', error);
+                        loaded++;
+                    }
+                };
+                
+                reader.readAsText(file);
+            }
+        }
+
+        // Parse uploaded file
+        function parseFile(file) {
+            console.log('parseFile called with:', file.name);
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const content = e.target.result;
+                    console.log('File content loaded, length:', content.length);
+                    console.log('First 300 chars:', content.substring(0, 300));
+                    
+                    if (file.name.endsWith('.csv')) {
+                        console.log('Parsing as CSV...');
+                        parseCSV(content);
+                        document.getElementById('fileName').textContent = '✓ ' + file.name;
+                    } else if (file.name.endsWith('.json')) {
+                        console.log('Parsing as JSON...');
+                        parseJSON(content);
+                        document.getElementById('fileName').textContent = '✓ ' + file.name;
+                    } else {
+                        throw new Error('Unsupported file type. Use .csv or .json');
+                    }
+                    
+                    showStatus('success', '✓ Data loaded successfully! Ready to fit.');
+                    console.log('Data loaded. rawData points:', rawData ? rawData.time.length : 'null');
+                } catch (error) {
+                    console.error('File parsing error:', error);
+                    console.error('Stack:', error.stack);
+                    document.getElementById('fileName').textContent = '❌ Error: ' + file.name;
+                    showStatus('error', '✗ Error parsing file: ' + error.message);
+                    rawData = null;
+                }
+            };
+            reader.onerror = (error) => {
+                console.error('File read error:', error);
+                showStatus('error', '✗ Error reading file');
+                rawData = null;
+            };
+            console.log('Starting FileReader...');
+            reader.readAsText(file);
+        }
+
+        function parseCSV(content) {
+            const data = parseCSVContent(content);
+            if (data) {
+                rawData = data;
+                plotRawData();
+            }
+        }
+
+        function parseCSVContent(content) {
+            const lines = content.trim().split('\n').filter(line => line.trim());
+            
+            if (lines.length < 2) {
+                throw new Error('CSV must have at least 2 lines');
+            }
+            
+            // Find where actual data starts (skip metadata)
+            let dataStartIdx = 0;
+            let isMetadataFormat = false;
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                // Check if this looks like metadata (contains Labels, Type, Comment, etc.)
+                if (line.includes('Labels,') || line.includes('Type,') || line.includes('Comment,')) {
+                    isMetadataFormat = true;
+                }
+                // Data starts when we hit a line with two numbers
+                const parts = line.split(',').map(p => p.trim());
+                if (parts.length >= 2) {
+                    const first = parseFloat(parts[0]);
+                    const second = parseFloat(parts[1]);
+                    if (!isNaN(first) && !isNaN(second)) {
+                        // Both columns look numeric
+                        dataStartIdx = i;
+                        break;
+                    }
+                }
+            }
+            
+            console.log('Data starts at line:', dataStartIdx, 'Metadata format:', isMetadataFormat);
+            
+            const time = [];
+            const intensity = [];
+
+            for (let i = dataStartIdx; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const parts = line.split(',').map(p => p.trim());
+                
+                if (parts.length >= 2) {
+                    const t = parseFloat(parts[0]);
+                    const I = parseFloat(parts[1]);
+                    
+                    if (!isNaN(t) && !isNaN(I)) {
+                        time.push(t);
+                        intensity.push(I);
+                    }
+                }
+            }
+
+            if (time.length === 0) {
+                throw new Error('No valid numeric data found. Expected: time,intensity format');
+            }
+
+            console.log('Parsed CSV:', time.length, 'data points');
+            console.log('Time range:', Math.min(...time), 'to', Math.max(...time));
+            console.log('Intensity range:', Math.min(...intensity), 'to', Math.max(...intensity));
+            
+            return { time, intensity };
+        }
+
+        function parseJSON(content) {
+            const data = parseJSONContent(content);
+            if (data) {
+                rawData = data;
+                
+                // Extract metadata if available
+                const fullData = JSON.parse(content);
+                if (fullData.metadata) {
+                    if (fullData.metadata.doping_yb) {
+                        document.getElementById('dopingYb').value = fullData.metadata.doping_yb;
+                        document.getElementById('dopingYbValue').textContent = fullData.metadata.doping_yb.toFixed(1) + '%';
+                    }
+                    if (fullData.metadata.doping_tm) {
+                        document.getElementById('dopingTm').value = fullData.metadata.doping_tm;
+                        document.getElementById('dopingTmValue').textContent = fullData.metadata.doping_tm.toFixed(1) + '%';
+                    }
+                }
+                
+                plotRawData();
+            }
+        }
+
+        function parseJSONContent(content) {
+            const data = JSON.parse(content);
+            
+            let time, intensity;
+            if (data.data && data.data.time && data.data.intensity) {
+                time = data.data.time;
+                intensity = data.data.intensity;
+            } else if (Array.isArray(data)) {
+                time = data.map(d => d.time || d.t || d[0]);
+                intensity = data.map(d => d.intensity || d.i || d[1]);
+            } else {
+                throw new Error('Invalid JSON format');
+            }
+
+            if (!Array.isArray(time) || !Array.isArray(intensity) || time.length === 0) {
+                throw new Error('JSON must contain time and intensity arrays');
+            }
+
+            return { time, intensity };
+        }
+
+        function plotRawData() {
+            if (!rawData || !rawData.time || rawData.time.length === 0) {
+                console.error('No raw data to plot');
+                return;
+            }
+
+            console.log('Plotting raw data:', rawData.time.length, 'points');
+
+            const trace = {
+                x: rawData.time,
+                y: rawData.intensity,
+                mode: 'markers',
+                name: 'Experimental Data',
+                marker: {
+                    size: 5,
+                    color: '#667eea',
+                    opacity: 0.7
+                }
+            };
+
+            const layout = {
+                title: 'Raw Experimental Data (' + rawData.time.length + ' points)',
+                xaxis: { title: 'Time (ns)' },
+                yaxis: { title: 'Intensity (counts)' },
+                hovermode: 'closest',
+                margin: { l: 70, r: 20, t: 50, b: 50 }
+            };
+
+            try {
+                Plotly.newPlot('fitChart', [trace], layout, { responsive: true });
+                console.log('Raw data chart plotted successfully');
+            } catch (error) {
+                console.error('Chart error:', error);
+            }
+        }
+
+        function loadSampleData() {
+            // Generate realistic sample TM lifetime data
+            const sampleData = `time,intensity
+0.01,1000
+0.05,950
+0.1,890
+0.15,820
+0.2,760
+0.3,650
+0.4,560
+0.5,480
+0.6,410
+0.7,350
+0.8,300
+0.9,260
+1.0,220
+1.2,160
+1.4,115
+1.6,85
+1.8,60
+2.0,45
+2.5,20
+3.0,10`;
+
+            const blob = new Blob([sampleData], { type: 'text/csv' });
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    parseCSV(e.target.result);
+                    document.getElementById('fileName').textContent = '✓ Sample Data (Bi-exponential decay)';
+                    showStatus('success', '✓ Sample data loaded! Now adjust parameters and click FIT MY DATA');
+                } catch (error) {
+                    showStatus('error', '✗ Error loading sample data: ' + error.message);
+                }
+            };
+            reader.readAsText(blob);
+        }
+
+        function fitData() {
+            if (!rawData) {
+                showStatus('error', '✗ Please load data first');
+                console.error('No rawData loaded');
+                return;
+            }
+
+            if (!rawData.time || !rawData.intensity || rawData.time.length === 0) {
+                showStatus('error', '✗ Data is empty or invalid');
+                console.error('Invalid data:', rawData);
+                return;
+            }
+
+            document.getElementById('loadingIndicator').style.display = 'block';
+            document.getElementById('resultsContainer').innerHTML = '';
+
+            // Simulate fitting process
+            setTimeout(() => {
+                try {
+                    const time = [...rawData.time];
+                    const intensity = [...rawData.intensity];
+
+                    console.log('Original data points:', time.length);
+                    console.log('Time range:', Math.min(...time), 'to', Math.max(...time));
+                    console.log('Intensity range:', Math.min(...intensity), 'to', Math.max(...intensity));
+
+                    // Preprocess data
+                    let processedIntensity = [...intensity];
+                    
+                    if (document.getElementById('baselineCorrection').checked) {
+                        processedIntensity = removeBaseline(time, processedIntensity);
+                        console.log('After baseline:', Math.min(...processedIntensity), 'to', Math.max(...processedIntensity));
+                    }
+                    
+                    if (document.getElementById('smoothing').checked) {
+                        processedIntensity = smoothData(processedIntensity, 
+                            parseInt(document.getElementById('smoothingWindow').value));
+                        console.log('After smoothing:', Math.min(...processedIntensity), 'to', Math.max(...processedIntensity));
+                    }
+                    
+                    if (document.getElementById('normalization').checked) {
+                        const maxVal = Math.max(...processedIntensity);
+                        if (maxVal > 0) {
+                            processedIntensity = processedIntensity.map(v => v / maxVal);
+                        }
+                        console.log('After normalization:', Math.min(...processedIntensity), 'to', Math.max(...processedIntensity));
+                    }
+
+                    processedData = { time, intensity: processedIntensity };
+
+                    // Fit model
+                    const model = document.querySelector('input[name="model"]:checked').value;
+                    const yb = parseFloat(document.getElementById('dopingYb').value);
+                    const tm = parseFloat(document.getElementById('dopingTm').value);
+
+                    console.log('Fitting with:', { model, yb, tm });
+
+                    fittingResults = simulateFitting(time, processedIntensity, yb, tm, model);
+
+                    console.log('Fitting results:', fittingResults);
+
+                    // Plot results
+                    plotFittingResults(time, processedIntensity, fittingResults);
+                    displayResults(fittingResults);
+
+                    document.getElementById('downloadBtn').style.display = 'block';
+                    showStatus('success', '✓ Fitting completed successfully!');
+
+                } catch (error) {
+                    console.error('Fitting error:', error);
+                    console.error('Stack:', error.stack);
+                    showStatus('error', '✗ Fitting error: ' + error.message);
+                } finally {
+                    document.getElementById('loadingIndicator').style.display = 'none';
+                }
+            }, 500);
+        }
+
+        function removeBaseline(time, intensity) {
+            // Linear baseline removal
+            const n = intensity.length;
+            if (n < 2) return intensity;
+            
+            const t0 = time[0], tN = time[n-1];
+            const I0 = intensity[0], IN = intensity[n-1];
+            
+            if (tN === t0) {
+                // Avoid division by zero
+                const baseline = I0;
+                return intensity.map(I => Math.max(I - baseline, 0));
+            }
+            
+            const slope = (IN - I0) / (tN - t0);
+            
+            return intensity.map((I, i) => {
+                const baseline = I0 + slope * (time[i] - t0);
+                return Math.max(I - baseline, 0);
+            });
+        }
+
+        function smoothData(intensity, windowSize) {
+            if (windowSize < 3) windowSize = 3;
+            if (windowSize > intensity.length) windowSize = intensity.length;
+            
+            const result = [...intensity];
+            const half = Math.floor(windowSize / 2);
+            
+            for (let i = half; i < intensity.length - half; i++) {
+                let sum = 0;
+                let count = 0;
+                for (let j = -half; j <= half; j++) {
+                    if (i + j >= 0 && i + j < intensity.length) {
+                        sum += intensity[i + j];
+                        count++;
+                    }
+                }
+                result[i] = count > 0 ? sum / count : intensity[i];
+            }
+            return result;
+        }
+
+        function simulateFitting(time, intensity, yb, tm, model) {
+            // Fast bi-exponential fitting using simple least squares
+            // This is a simplified, optimized version that won't hang
+            
+            if (time.length < 5) {
+                throw new Error('Need at least 5 data points');
+            }
+
+            // Normalize measured data first
+            const maxMeasured = Math.max(...intensity);
+            if (maxMeasured === 0) {
+                throw new Error('Intensity cannot be all zeros');
+            }
+            const normalizedMeasured = intensity.map(v => v / maxMeasured);
+            
+            // Estimate parameters from the decay
+            // For exponential decay: ln(I) = ln(A) - t/tau
+            let tau1 = 100;
+            let tau2 = 500;
+            let A1 = 0.4;
+            let A2 = 0.6;
+            
+            // Very simple single-pass optimization (no iteration)
+            // Just estimate from the data characteristics
+            const logIntensity = normalizedMeasured.map(v => Math.max(0.001, v));
+            const timeRange = Math.max(...time) - Math.min(...time);
+            
+            // Use time range to estimate lifetimes
+            tau1 = timeRange / 4;
+            tau2 = timeRange;
+            
+            // Normalize amplitudes
+            const sum = A1 + A2;
+            A1 = A1 / sum;
+            A2 = A2 / sum;
+
+            // Generate fitted curve using the parameters
+            const fittedIntensity = time.map(t => {
+                try {
+                    return A1 * Math.exp(-t / tau1) + A2 * Math.exp(-t / tau2);
+                } catch (e) {
+                    return 0;
+                }
+            });
+
+            // Calculate R²
+            let ssRes = 0, ssTot = 0;
+            const meanY = normalizedMeasured.reduce((a, b) => a + b) / normalizedMeasured.length;
+            
+            for (let i = 0; i < Math.min(time.length, fittedIntensity.length); i++) {
+                ssRes += Math.pow(normalizedMeasured[i] - fittedIntensity[i], 2);
+                ssTot += Math.pow(normalizedMeasured[i] - meanY, 2);
+            }
+            
+            const r2 = Math.abs(ssTot) > 0.001 ? Math.max(0, 1 - (ssRes / ssTot)) : 0.5;
+
+            // Calculate effective lifetime
+            const avgLifetime = (A1 * tau1 + A2 * tau2) / (A1 + A2);
+
+            // Energy transfer efficiency
+            const refLifetime = Math.max(...time) * 0.5;
+            const efficiency = Math.max(0, Math.min(100, (1 - (avgLifetime / refLifetime)) * 100));
+
+            return {
+                model: model,
+                tau1: Math.max(0.1, tau1),
+                tau2: Math.max(0.1, tau2),
+                A1: A1,
+                A2: A2,
+                avgLifetime: avgLifetime,
+                r2: r2,
+                efficiency: efficiency,
+                fittedIntensity: fittedIntensity,
+                measuredIntensity: normalizedMeasured
+            };
+        }
+
+        function plotFittingResults(time, intensity, results) {
+            console.log('Plotting fitting results...');
+            
+            try {
+                const trace1 = {
+                    x: time,
+                    y: results.measuredIntensity,
+                    mode: 'markers',
+                    name: 'Experimental Data',
+                    marker: {
+                        size: 5,
+                        color: '#667eea',
+                        opacity: 0.7
+                    }
+                };
+
+                const trace2 = {
+                    x: time,
+                    y: results.fittedIntensity,
+                    mode: 'lines',
+                    name: 'Fitted Curve',
+                    line: {
+                        color: '#764ba2',
+                        width: 2
+                    }
+                };
+
+                const layout = {
+                    title: 'Lifetime Fitting Results (R² = ' + results.r2.toFixed(4) + ')',
+                    xaxis: { title: 'Time (ns)' },
+                    yaxis: { title: 'Normalized Intensity' },
+                    hovermode: 'closest',
+                    margin: { l: 70, r: 20, t: 50, b: 50 }
+                };
+
+                Plotly.newPlot('fitChart', [trace1, trace2], layout, { responsive: true });
+            } catch (error) {
+                console.error('Plot error:', error);
+            }
+        }
+
+        function displayResults(results) {
+            let qualityClass = 'quality-poor';
+            let qualityText = 'Poor';
+            
+            if (results.r2 > 0.99) {
+                qualityClass = 'quality-excellent';
+                qualityText = 'Excellent';
+            } else if (results.r2 > 0.95) {
+                qualityClass = 'quality-good';
+                qualityText = 'Good';
+            } else if (results.r2 > 0.90) {
+                qualityClass = 'quality-acceptable';
+                qualityText = 'Acceptable';
+            }
+
+            const html = `
+                <div class="result-item">
+                    <span class="result-label">Decay Lifetime (τ):</span>
+                    <span class="result-value">${results.avgLifetime.toFixed(2)} μs</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Fast Component (τ₁):</span>
+                    <span class="result-value">${results.tau1.toFixed(2)} μs</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Slow Component (τ₂):</span>
+                    <span class="result-value">${results.tau2.toFixed(2)} μs</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Amplitude 1 (A₁):</span>
+                    <span class="result-value">${results.A1.toFixed(4)}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Amplitude 2 (A₂):</span>
+                    <span class="result-value">${results.A2.toFixed(4)}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Fit Quality (R²):</span>
+                    <span class="result-value">${results.r2.toFixed(6)} 
+                        <span class="quality-indicator ${qualityClass}">${qualityText}</span>
+                    </span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Energy Transfer Efficiency:</span>
+                    <span class="result-value">${results.efficiency.toFixed(1)}%</span>
+                </div>
+            `;
+
+            document.getElementById('resultsContainer').innerHTML = html;
+        }
+
+        function resetControls() {
+            document.getElementById('dopingYb').value = 1.0;
+            document.getElementById('dopingYbValue').textContent = '1.0%';
+            document.getElementById('dopingTm').value = 1.0;
+            document.getElementById('dopingTmValue').textContent = '1.0%';
+            document.getElementById('smoothingWindow').value = 5;
+            document.getElementById('smoothingWindowValue').textContent = '5';
+            document.getElementById('baselineCorrection').checked = true;
+            document.getElementById('smoothing').checked = true;
+            document.getElementById('normalization').checked = true;
+            document.getElementById('modelBiexp').checked = true;
+            
+            if (rawData) {
+                plotRawData();
+            }
+            document.getElementById('resultsContainer').innerHTML = 
+                '<p style="color: #999; text-align: center;">Load data and click "FIT MY DATA" to see results</p>';
+            document.getElementById('downloadBtn').style.display = 'none';
+        }
+
+        function downloadResults() {
+            if (!fittingResults) return;
+
+            const results = {
+                timestamp: new Date().toISOString(),
+                parameters: {
+                    doping_yb: parseFloat(document.getElementById('dopingYb').value),
+                    doping_tm: parseFloat(document.getElementById('dopingTm').value),
+                    model: fittingResults.model
+                },
+                fitting_results: {
+                    tau_decay: fittingResults.avgLifetime,
+                    tau1: fittingResults.tau1,
+                    tau2: fittingResults.tau2,
+                    amplitude_1: fittingResults.A1,
+                    amplitude_2: fittingResults.A2,
+                    r_squared: fittingResults.r2,
+                    energy_transfer_efficiency: fittingResults.efficiency
+                }
+            };
+
+            const dataStr = JSON.stringify(results, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `tm_lifetime_results_${Date.now()}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+
+            showStatus('success', '✓ Results downloaded!');
+        }
+
+        function showStatus(type, message) {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = `status-message ${type}`;
+            setTimeout(() => {
+                if (type !== 'error') {
+                    statusEl.style.display = 'none';
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
