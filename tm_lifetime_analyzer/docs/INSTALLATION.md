@@ -108,7 +108,7 @@ pip install -r requirements-dev.txt
 | scipy | ≥1.7.0 | Optimization, fitting |
 | pandas | ≥1.3.0 | Data handling |
 | matplotlib | ≥3.4.0 | Visualization (optional) |
-| openpyxl | ≥3.6.0 | Excel support (optional) |
+| openpyxl | ≥3.0.0 | Excel support (optional) |
 
 ### Development Dependencies (optional)
 
@@ -118,7 +118,6 @@ pytest-cov>=2.12     # Coverage reporting
 sphinx>=4.0          # Documentation
 black>=21.0          # Code formatting
 flake8>=3.9          # Linting
-```
 
 ---
 

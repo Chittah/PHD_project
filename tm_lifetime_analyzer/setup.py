@@ -35,7 +35,8 @@ setup(
         "scipy>=1.7.0",
         "pandas>=1.3.0",
         "matplotlib>=3.4.0",
-        "openpyxl>=3.6.0",
+        "openpyxl>=3.0.0",
+        "flask>=2.2.0",
     ],
     extras_require={
         "dev": [
